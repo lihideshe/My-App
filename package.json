@@ -4,14 +4,16 @@
   "type": "module",
   "private": true,
   "devDependencies": {
-    "@types/bun": "latest"
+    "@types/bun": "latest",
+    "@types/express": "^5.0.5"
   },
   "peerDependencies": {
     "typescript": "^5"
-  } , 
-
-  "workspaces" : [ 
-   "packages/*" 
-  ]
-  
+  },
+  "workspaces": [
+    "packages/*"
+  ],
+  "dependencies": {
+    "express": "^5.1.0"
+  }
 }
