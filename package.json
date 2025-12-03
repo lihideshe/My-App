@@ -2,7 +2,10 @@
   "name": "my-app",
   "module": "index.ts",
   "type": "module",
-  "private": true,
+  "private": true, 
+  "scripts": { 
+    "dev" : "bun run index.ts" 
+  },
   "devDependencies": {
     "@types/bun": "latest",
     "@types/express": "^5.0.5"
@@ -14,7 +17,9 @@
     "packages/*"
   ],
   "dependencies": {
+    "-": "^0.0.1",
+    "concurrently": "^9.2.1",
+    "d": "^1.0.2",
     "express": "^5.1.0"
   }
 }
-
