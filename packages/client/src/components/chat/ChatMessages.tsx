@@ -26,7 +26,7 @@ const ChatMessages = ({messages}:Props) => {
       }
    };
   return (
-    <div> 
+    <div className="flex flex-col gap-3"> 
         {messages.map((message, index) => {
             return (
                 <div

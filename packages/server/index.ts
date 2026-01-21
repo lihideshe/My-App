@@ -1,19 +1,30 @@
-import express,{Router}  from 'express'
-import dotenv from 'dotenv'; 
-import router from './routes'; 
+import 'dotenv/config';
+import express from 'express';
+import cors from 'cors';
+import router from './routes';
 
-dotenv.config();
+console.log(
+  'OPENAI KEY:',
+  process.env.OPENAI_API_KEY
+    ? process.env.OPENAI_API_KEY.slice(0, 12) + '...'
+    : 'MISSING'
+);
 
-// const client = new OpenAI({ 
-//     apiKey: process.env.OPEN_API_KEY
-// }); 
+console.log(
+  'DATABASE_URL:',
+  process.env.DATABASE_URL
+    ? process.env.DATABASE_URL.slice(0, 18) + '...'
+    : 'MISSING'
+);
 
 const app = express();
-app.use(express.json());  
-app.use(router); 
 
-const port = process.env.PORT || 3000;
+app.use(cors());
+app.use(express.json());
+app.use('/api', router);
 
-app.listen(port, () => {
-   console.log(`Server is running on http://localhost:${port}`);
+const PORT = process.env.PORT || 3000;
+
+app.listen(PORT, () => {
+  console.log(`Server is running on http://localhost:${PORT}`);
 });

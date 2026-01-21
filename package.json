@@ -10,6 +10,7 @@
   },
   "devDependencies": {
     "@types/bun": "latest",
+    "@types/cors": "^2.8.19",
     "@types/express": "^5.0.5",
     "husky": "^9.1.7",
     "lint-staged": "^16.2.7",
@@ -24,7 +25,9 @@
   "dependencies": {
     "-": "^0.0.1",
     "concurrently": "^9.2.1",
+    "cors": "^2.8.5",
     "d": "^1.0.2",
-    "express": "^5.1.0"
+    "express": "^5.1.0",
+    "openai": "^6.16.0"
   }
 }
