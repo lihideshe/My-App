@@ -1,6 +1,6 @@
 import express from 'express';
 import type { Request, Response } from 'express';
-import { chatController } from './controllers/chat.controller';
+import { chatController } from './controllers/index';
 import { never } from 'zod';
 import { PrismaClient } from './generated/prisma';
 import { reviewController } from './controllers/review.controller';
