@@ -198,5 +198,13 @@
   {
     "role": "assistant",
     "content": "שער USD הוא 3.75 ש״ח"
+  },
+  {
+    "role": "user",
+    "content": "מה מזג האוויר בחולון?"
+  },
+  {
+    "role": "assistant",
+    "content": "15.59°C, clear sky"
   }
 ]
