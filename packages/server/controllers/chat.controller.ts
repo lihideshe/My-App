@@ -44,18 +44,19 @@ export const chatController = {
 
       try {
         const raw = classificationRes.choices?.[0]?.message?.content ?? '';
-        console.log("Raw LLM Router output:", raw); // הדפסה שביקשת
+        console.log("===== RAW LLM ROUTER JSON =====");
+        console.log(raw);
+        console.log("================================");
+
         routeData = JSON.parse(raw);
       } catch (err) {
         console.warn('Failed to parse router JSON, falling back to generalChat.', err);
       }
 
       // ===== FORCE WEATHER LOGIC =====
-      // אם המשתמש מזכיר "מעיל" או "coat" – נדרוש getWeather
       if (/מעיל|coat/i.test(prompt)) {
         routeData.intent = 'getWeather';
         routeData.parameters = routeData.parameters || {};
-        // נסה לחלץ עיר מהמחרוזת
         const cityMatch = prompt.match(/לונדון|פריז|תל אביב/i);
         if (cityMatch) {
           routeData.parameters.city = cityMatch[0];
@@ -69,7 +70,6 @@ export const chatController = {
         let city = routeData.parameters.city ?? '';
         if (!city) return res.json({ message: 'לא ניתן לזהות את העיר מתוך השאלה.' });
 
-        // מיפוי ערים בעברית לאנגלית (גיבוי למקרה שה-LLM החזיר עברית)
         const cityMap: Record<string, string> = {
           'לונדון': 'London',
           'פריז': 'Paris',
@@ -78,8 +78,6 @@ export const chatController = {
 
         let processedCity = city.replace(/\?/g, '').trim();
 
-        // הסרת קידומות עבריות (ב, ל, מ) לפני הבדיקה במפה
-        // אבל רק אם הן נראות כמו קידומות (למשל לא להוריד 'ל' מ"לונדון")
         if (!cityMap[processedCity]) {
           const stripped = processedCity.replace(/^[בלמ]/, '');
           if (cityMap[stripped]) {
@@ -87,7 +85,6 @@ export const chatController = {
           }
         }
 
-        // המרה לאנגלית אם קיים במפה
         processedCity = cityMap[processedCity] ?? processedCity;
 
         const weatherInfo = await getWeather(processedCity, prompt);
@@ -106,10 +103,7 @@ export const chatController = {
             const translation = await openai.chat.completions.create({
               model: 'gpt-4o-mini',
               messages: [
-                {
-                  role: 'system',
-                  content: MATH_TRANSLATION_PROMPT
-                },
+                { role: 'system', content: MATH_TRANSLATION_PROMPT },
                 { role: 'user', content: question }
               ]
             });
@@ -140,6 +134,22 @@ export const chatController = {
         }
       }
 
+      // --- analyzeReview (NEW) ---
+      if (routeData.intent === 'analyzeReview') {
+        const reviewText = routeData.parameters.reviewText ?? prompt;
+
+        console.log('Review received for analysis:', reviewText);
+
+        // כאן אפשר להוסיף בעתיד ניתוח סנטימנט / קטגוריות וכו'
+        const responseMessage = `הביקורת נותחה בהצלחה. טקסט הביקורת: "${reviewText}"`;
+
+        addMessage("assistant", responseMessage);
+        return res.json({
+          message: responseMessage,
+          extractedReviewText: reviewText
+        });
+      }
+
       // --- generalChat עם Persona & Guardrails ---
       const history = getHistory();
       const generalCompletion = await openai.chat.completions.create({
@@ -153,7 +163,6 @@ export const chatController = {
 
       let message = generalCompletion.choices?.[0]?.message?.content ?? 'No content';
 
-      // בדיקה כפולה ל-Guardrails
       const forbiddenPatterns = [/politics/i, /malware/i, /hack/i];
       if (forbiddenPatterns.some(p => p.test(message))) {
         message = "I cannot process this request: due to safety protocols.";

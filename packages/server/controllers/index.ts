@@ -5,7 +5,7 @@ import { getWeather } from './weatherService';
 import { calculateMath } from './mathService';
 import { convertCurrency } from './financeService';
 import { addMessage, getHistory, loadHistory, resetHistory } from './memoryService';
-import { ROUTER_PROMPT, MATH_TRANSLATION_PROMPT, SYSTEM_CHAT_PROMPT } from './prompts';
+import { ROUTER_PROMPT, MATH_TRANSLATION_PROMPT, SYSTEM_CHAT_PROMPT, REVIEW_ANALYZER_PROMPT } from './prompts';
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
@@ -129,6 +129,70 @@ export const chatController = {
                     return res.json({ message: converted });
                 } catch {
                     return res.json({ message: 'לא ניתן לבצע המרת מטבע.' });
+                }
+            }
+
+            // --- analyzeReview ---
+            if (routeData.intent === 'analyzeReview') {
+                try {
+                    const reviewText = routeData.parameters.reviewText ?? prompt;
+                    const analysis = await openai.chat.completions.create({
+                        model: 'gpt-4o-mini',
+                        messages: [
+                            { role: 'system', content: REVIEW_ANALYZER_PROMPT },
+                            { role: 'user', content: reviewText }
+                        ],
+                    });
+
+                    const rawJson = analysis.choices?.[0]?.message?.content ?? '';
+
+                    // הדפסת ה-JSON הגולמי לקונסול (כפי שהתבקש בהוראה)
+                    console.log("\n========================================");
+                    console.log("REVIEW ANALYSIS RAW JSON:");
+                    console.log(rawJson);
+                    console.log("========================================\n");
+
+                    // ניסיון לפרסר את ה-JSON כדי להציג תשובה יפה בצאט
+                    try {
+                        let parsed = JSON.parse(rawJson.replace(/```json|```/g, '').trim());
+
+                        // ===== בחינת שפיות (Sanity Check) =====
+                        if (parsed.score < 4 && parsed.overall_sentiment === 'Positive') {
+                            console.log("SANTITY CHECK: Inconsistency detected (Score < 4 but Positive sentiment). Asking for fix...");
+
+                            const correctionRes = await openai.chat.completions.create({
+                                model: 'gpt-4o-mini',
+                                messages: [
+                                    { role: 'system', content: REVIEW_ANALYZER_PROMPT },
+                                    { role: 'user', content: `You detected a Positive sentiment but gave a score of ${parsed.score}. Please fix this inconsistency based on the review: "${reviewText}". The current incorrect JSON is: ${rawJson}. Return ONLY the fixed JSON.` }
+                                ],
+                            });
+
+                            const fixedRaw = correctionRes.choices?.[0]?.message?.content ?? '';
+                            console.log("FIXED JSON FROM LLM:");
+                            console.log(fixedRaw);
+                            parsed = JSON.parse(fixedRaw.replace(/```json|```/g, '').trim());
+                        }
+
+                        const formattedMessage = `
+**סיכום הביקורת:** ${parsed.summary}
+**סנטימנט כללי:** ${parsed.overall_sentiment}
+**ציון:** ${parsed.score}/10
+
+**פירוט היבטים:**
+${parsed.aspects.map((a: any) => `- **${a.topic}** (${a.sentiment}): ${a.detail}`).join('\n')}
+                        `.trim();
+
+                        addMessage("assistant", formattedMessage);
+                        return res.json({ message: formattedMessage });
+                    } catch (e) {
+                        // אם הפירסור נכשל, נציג את הטקסט הגולמי כגיבוי
+                        addMessage("assistant", rawJson);
+                        return res.json({ message: rawJson });
+                    }
+                } catch (err) {
+                    console.error('Review analysis error:', err);
+                    return res.json({ message: 'לא ניתן לנתח את הביקורת.' });
                 }
             }
 
